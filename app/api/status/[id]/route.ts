@@ -1,7 +1,7 @@
 import { BolnaError, getExecution, parseExecution } from "@/lib/bolna";
 import { mockStatus } from "@/lib/mock";
 
-/** GET /api/status/:id → { callStatus, result?, detail? } */
+/** GET /api/status/:id → { callStatus, result?, detail?, transcript?, durationSec? } */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!id) return Response.json({ error: "Missing execution id." }, { status: 400 });

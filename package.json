@@ -10,6 +10,7 @@
     "test:llm": "node --env-file=.env.local scripts/test-llm.ts"
   },
   "dependencies": {
+    "lucide-react": "^1.94.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

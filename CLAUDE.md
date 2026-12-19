@@ -56,4 +56,4 @@ type Row = ActionItem & { executionId?: string; callStatus: CallStatus; result?:
 - After finishing each step: run `npm run build`, fix errors, then append a 3–5 line entry to `docs/PROGRESS.md` (what was done, what's next, open issues). Do NOT expand this CLAUDE.md except for the "Current state" line below.
 
 ## Current state
-Step 6 done — /api/recap (LLM + template fallback) and "Send recap" modal with Copy. App is feature-complete in mock mode. Next: one real Bolna test call, then deploy to Vercel. (Update this single line after each step.)
+UI step 4 done — blockers-first sort, CSV export, Slack-style recap (copy for Slack/email), presenter mode (P), How-it-works footer; pushed to GitHub main (not deployed by us). Next: Followup extraction on the Bolna agent, deploy, then one live call. (Update this single line after each step.)

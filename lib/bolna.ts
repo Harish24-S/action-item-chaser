@@ -128,7 +128,14 @@ export async function getExecution(id: string): Promise<unknown> {
   }
 }
 
-export type ParsedExecution = { callStatus: CallStatus; result?: CallResult; detail?: string };
+export type ParsedExecution = {
+  callStatus: CallStatus;
+  result?: CallResult;
+  detail?: string;
+  /** Optional extras for the row detail view; omitted when Bolna doesn't send them. */
+  transcript?: string;
+  durationSec?: number;
+};
 
 // Bolna status → ours. Docs: https://www.bolna.ai/docs/post-call/list-phone-call-status
 const STATUS_MAP: Record<string, CallStatus> = {
@@ -192,9 +199,26 @@ function readFollowup(extracted: unknown): CallResult | null {
   };
 }
 
+/** Call length in seconds: conversation_duration / conversation_time, else telephony_data.duration. */
+function readDuration(p: Record<string, unknown>): number | undefined {
+  for (const v of [p.conversation_duration, p.conversation_time, obj(p.telephony_data)?.duration]) {
+    const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
+    if (Number.isFinite(n) && n > 0) return Math.round(n);
+  }
+  return undefined;
+}
+
 /** The ONLY place that reads Bolna's execution payload shape. */
 export function parseExecution(payload: unknown, now = Date.now()): ParsedExecution {
   const p = obj(payload) ?? {};
+  const parsed = parseStatus(p, now);
+  if (parsed.callStatus !== "done") return parsed;
+  const transcript = asText(p.transcript);
+  const durationSec = readDuration(p);
+  return { ...parsed, ...(transcript && { transcript }), ...(durationSec && { durationSec }) };
+}
+
+function parseStatus(p: Record<string, unknown>, now: number): ParsedExecution {
   const status = asText(p.status).toLowerCase();
   const reason = asText(p.termination_reason).toLowerCase();
   const detail = [reason, asText(p.error_message)].filter(Boolean).join(": ") || undefined;

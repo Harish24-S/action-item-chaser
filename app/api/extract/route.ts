@@ -1,5 +1,5 @@
 import { chatJSON } from "@/lib/llm";
-import { loadTeam, findMember } from "@/lib/team";
+import { loadTeam, findMember, type TeamMember } from "@/lib/team";
 import { formatDate, today } from "@/lib/dates";
 import { fallbackItems, matchSample } from "@/lib/samples";
 import type { ActionItem } from "@/lib/types";
@@ -41,15 +41,29 @@ function validate(raw: unknown): Extracted[] {
     }));
 }
 
-function toActionItems(items: Extracted[], meeting: string): ActionItem[] {
-  const team = loadTeam();
+/**
+ * Optional `team` override from the browser's Team drawer. Kept backwards compatible: anything
+ * that isn't a non-empty array of { name, phone?, role? } is ignored and the server directory is used.
+ * Merged, not replaced: browser entries win on name clashes, everyone else still comes from the server
+ * list (otherwise the LLM treats unlisted people as "outside the meeting" and drops their items).
+ */
+function teamOverride(raw: unknown): TeamMember[] | null {
+  if (!Array.isArray(raw)) return null;
+  const team = raw
+    .filter((m) => m && typeof m === "object" && str(m.name))
+    .slice(0, 200)
+    .map((m) => ({ name: str(m.name).slice(0, 80), role: str(m.role).slice(0, 80), phone: str(m.phone).replace(/[\s-]/g, "").slice(0, 20) }));
+  return team.length ? team : null;
+}
+
+function toActionItems(items: Extracted[], meeting: string, team: TeamMember[]): ActionItem[] {
   return items.map((i) => {
     const member = findMember(i.owner, team);
     return {
       id: crypto.randomUUID(),
       task: i.task,
       owner: member?.name ?? i.owner,
-      phone: member?.phone ?? null,
+      phone: member?.phone || null,
       deadline: i.deadline,
       context: i.context,
       meeting,
@@ -58,30 +72,33 @@ function toActionItems(items: Extracted[], meeting: string): ActionItem[] {
 }
 
 export async function POST(req: Request) {
-  let body: { notes?: unknown; meeting?: unknown };
+  let body: { notes?: unknown; meeting?: unknown; team?: unknown };
   try {
     body = await req.json();
   } catch {
-    return Response.json({ error: "Request body must be JSON: { notes, meeting }" }, { status: 400 });
+    return Response.json({ error: "Request body must be JSON: { notes, meeting, team? }" }, { status: 400 });
   }
   const notes = str(body.notes).slice(0, MAX_NOTES);
   const meeting = str(body.meeting);
   if (!notes) return Response.json({ error: "Paste some meeting notes first." }, { status: 400 });
+  const server = loadTeam();
+  const override = teamOverride(body.team) ?? [];
+  const overridden = new Set(override.map((m) => m.name.toLowerCase()));
+  const team = [...override, ...server.filter((m) => !overridden.has(m.name.trim().toLowerCase()))];
 
   try {
     if (!process.env.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY is not set");
-    const team = loadTeam();
     const raw = await chatJSON<unknown>(systemPrompt(team.map((m) => m.name)), notes);
     const items = validate(raw);
     if (items.length === 0) throw new Error("LLM found no action items");
-    return Response.json({ items: toActionItems(items, meeting || "Meeting"), fallback: false });
+    return Response.json({ items: toActionItems(items, meeting || "Meeting", team), fallback: false });
   } catch (e) {
     // The demo must never break here: serve the pre-extracted items for the closest sample note.
     const sample = matchSample(notes, meeting);
     const reason = (e as Error).message;
     console.warn(`[extract] falling back to sample "${sample.slug}": ${reason}`);
     return Response.json({
-      items: toActionItems(fallbackItems(sample), meeting || sample.title),
+      items: toActionItems(fallbackItems(sample), meeting || sample.title, team),
       fallback: true,
       fallbackReason: reason,
     });

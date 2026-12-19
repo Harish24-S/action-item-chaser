@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Check, Copy, LoaderCircle, Mail, PhoneCall, X } from "lucide-react";
+import { parseRecap, recapEmail } from "@/lib/recapFormat";
 import type { UIRow } from "@/lib/useRows";
+import { Modal } from "@/components/Modal";
 
 /** Fallback for browsers that block navigator.clipboard. */
 function legacyCopy(text: string): boolean {
@@ -19,11 +22,11 @@ function legacyCopy(text: string): boolean {
   }
 }
 
-type State ={ loading: true } | { loading: false; recap: string; fallback: boolean } | { loading: false; error: string };
+type State = { loading: true } | { loading: false; recap: string; fallback: boolean } | { loading: false; error: string };
 
 export function RecapModal({ rows, onClose }: { rows: UIRow[]; onClose: () => void }) {
   const [state, setState] = useState<State>({ loading: true });
-  const [copied, setCopied] = useState<"ok" | "fail" | null>(null);
+  const [copied, setCopied] = useState<"slack" | "email" | "fail" | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,71 +45,101 @@ export function RecapModal({ rows, onClose }: { rows: UIRow[]; onClose: () => vo
     };
   }, [rows]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  const copy = async () => {
+  const copy = async (as: "slack" | "email") => {
     if (!("recap" in state)) return;
     let ok = false;
+    const email = as === "email" ? recapEmail(state.recap) : null;
+    const text = email ? email.text : state.recap;
     try {
-      await navigator.clipboard.writeText(state.recap);
+      if (email && typeof ClipboardItem !== "undefined") {
+        // Rich copy: pastes formatted into Gmail/Outlook, plain text elsewhere.
+        await navigator.clipboard.write([
+          new ClipboardItem({ "text/html": new Blob([email.html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) }),
+        ]);
+      } else await navigator.clipboard.writeText(text);
       ok = true;
     } catch {
-      ok = legacyCopy(state.recap); // clipboard API blocked (permissions / non-HTTPS)
+      ok = legacyCopy(text); // clipboard API blocked (permissions / non-HTTPS)
     }
-    setCopied(ok ? "ok" : "fail");
-    setTimeout(() => setCopied(null), ok ? 2000 : 4000);
+    setCopied(ok ? as : "fail");
+    setTimeout(() => setCopied(null), ok ? 2500 : 4000);
   };
 
+  const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/50 p-6" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Recap"
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-5 rounded-3xl bg-white p-8 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold">Recap</h2>
-          <button onClick={onClose} aria-label="Close recap" className="rounded-lg px-2 text-3xl leading-none text-zinc-400 hover:text-zinc-700">
-            ×
-          </button>
-        </div>
-
-        {state.loading ? (
-          <div className="flex items-center gap-3 py-12 text-lg text-zinc-500">
-            <span className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-indigo-600" />
-            Writing recap…
-          </div>
-        ) : "error" in state ? (
-          <p className="rounded-xl bg-red-50 px-4 py-3 text-lg text-red-700">{state.error}</p>
-        ) : (
-          <>
-            <pre className="overflow-y-auto whitespace-pre-wrap rounded-2xl bg-zinc-50 p-5 font-sans text-lg leading-relaxed text-zinc-800 ring-1 ring-zinc-200">
-              {state.recap}
-            </pre>
-            {state.fallback && <p className="text-sm text-zinc-500">Written from a template (AI recap unavailable).</p>}
-          </>
-        )}
-
-        <div className="flex justify-end gap-3">
-          <button onClick={onClose} className="rounded-xl px-5 py-3 text-lg font-medium text-zinc-600 hover:bg-zinc-100">
-            Close
-          </button>
-          <button
-            onClick={copy}
-            disabled={!("recap" in state)}
-            className="rounded-xl bg-indigo-600 px-6 py-3 text-lg font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
-          >
-            {copied === "ok" ? "Copied ✓" : "Copy"}
-          </button>
-        </div>
-        {copied === "fail" && <p className="-mt-2 text-right text-sm text-red-700">Couldn&apos;t copy automatically — select the text and press ⌘C / Ctrl+C.</p>}
+    <Modal label="Meeting recap" onClose={onClose}>
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold">Meeting recap</h2>
+        <button onClick={onClose} aria-label="Close recap" className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+          <X className="h-6 w-6" aria-hidden />
+        </button>
       </div>
-    </div>
+
+      {state.loading ? (
+        <div className="flex items-center gap-3 py-12 text-lg text-slate-600">
+          <LoaderCircle className="h-5 w-5 animate-spin text-indigo-800" aria-hidden />
+          Writing recap…
+        </div>
+      ) : "error" in state ? (
+        <p className="rounded-xl bg-red-50 px-4 py-3 text-lg text-red-800">{state.error}</p>
+      ) : (
+        <>
+          {/* Slack-style message card */}
+          <article aria-label="Recap preview, as it will look in Slack" className="flex gap-3 overflow-y-auto rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:p-5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-800 text-white" aria-hidden>
+              <PhoneCall className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-baseline gap-2">
+                <span className="font-bold text-slate-900">Action-Item Chaser</span>
+                <span className="rounded bg-slate-200 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-600">App</span>
+                <span className="text-sm text-slate-500">{time}</span>
+              </p>
+              <div className="mt-1 text-base leading-relaxed text-slate-900 sm:text-[17px]">
+                {parseRecap(state.recap).map((l, i) =>
+                  l.kind === "blank" ? (
+                    <div key={i} className="h-2" />
+                  ) : (
+                    <p key={i} className={l.kind === "bullet" ? "flex gap-2 whitespace-pre-wrap pl-1" : l.kind === "headline" ? "text-lg" : l.kind === "section" ? "mt-1 whitespace-pre-wrap" : "whitespace-pre-wrap"}>
+                      {l.kind === "bullet" && <span aria-hidden>•</span>}
+                      <span>
+                        {l.parts.map((p, j) => (p.bold ? <b key={j}>{p.text}</b> : <span key={j}>{p.text}</span>))}
+                      </span>
+                    </p>
+                  ),
+                )}
+              </div>
+            </div>
+          </article>
+          {state.fallback && <p className="text-sm text-slate-600">Written from a template (AI recap unavailable).</p>}
+        </>
+      )}
+
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+        <p role="status" className={`text-base font-semibold sm:mr-auto ${copied === "fail" ? "text-red-800" : "text-emerald-700"}`}>
+          {copied === "slack" && "✓ Copied for Slack — paste it in your channel"}
+          {copied === "email" && "✓ Copied as email — paste into a new message"}
+          {copied === "fail" && "Couldn't copy automatically — select the text and press ⌘C / Ctrl+C."}
+        </p>
+        <button
+          onClick={() => copy("email")}
+          disabled={!("recap" in state)}
+          className="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-3 text-lg font-bold text-indigo-800 ring-2 ring-indigo-800 hover:bg-indigo-50 disabled:opacity-40"
+        >
+          {copied === "email" ? <Check className="h-5 w-5" aria-hidden /> : <Mail className="h-5 w-5" aria-hidden />}
+          {copied === "email" ? "Copied" : "Copy as email"}
+        </button>
+        <button
+          data-autofocus
+          onClick={() => copy("slack")}
+          disabled={!("recap" in state)}
+          className="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-indigo-800 px-6 py-3 text-lg font-bold text-white shadow-md hover:bg-indigo-900 disabled:opacity-40"
+        >
+          {copied === "slack" ? <Check className="h-5 w-5" aria-hidden /> : <Copy className="h-5 w-5" aria-hidden />}
+          {copied === "slack" ? "Copied" : "Copy for Slack"}
+        </button>
+      </div>
+    </Modal>
   );
 }

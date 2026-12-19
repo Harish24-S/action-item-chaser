@@ -56,4 +56,4 @@ type Row = ActionItem & { executionId?: string; callStatus: CallStatus; result?:
 - After finishing each step: run `npm run build`, fix errors, then append a 3–5 line entry to `docs/PROGRESS.md` (what was done, what's next, open issues). Do NOT expand this CLAUDE.md except for the "Current state" line below.
 
 ## Current state
-UI step 4 done — blockers-first sort, CSV export, Slack-style recap (copy for Slack/email), presenter mode (P), How-it-works footer; pushed to GitHub main (not deployed by us). Next: Followup extraction on the Bolna agent, deploy, then one live call. (Update this single line after each step.)
+Demo data (FitTrack launch sync) added as first sample + TEAM_JSON env support. Next: set TEAM_JSON on Vercel, deploy with MOCK_CALLS=false, rehearse the 3 scripted calls. (Update this single line after each step.)

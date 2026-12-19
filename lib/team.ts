@@ -5,8 +5,16 @@ export type TeamMember = { name: string; role: string; phone: string };
 
 const DATA_DIR = path.join(process.cwd(), "data");
 
-/** Loads data/team.json, falling back to data/team.example.json. */
+/** Loads TEAM_JSON (env, for Vercel where data/team.json is gitignored), then data/team.json, then data/team.example.json. */
 export function loadTeam(): TeamMember[] {
+  if (process.env.TEAM_JSON) {
+    try {
+      const parsed = JSON.parse(process.env.TEAM_JSON);
+      if (Array.isArray(parsed)) return parsed as TeamMember[];
+    } catch {
+      console.warn("[team] TEAM_JSON is not valid JSON; falling back to data/team.json");
+    }
+  }
   for (const file of ["team.json", "team.example.json"]) {
     const p = path.join(DATA_DIR, file);
     if (!fs.existsSync(p)) continue;

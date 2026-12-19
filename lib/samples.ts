@@ -2,13 +2,25 @@ import fs from "node:fs";
 import path from "node:path";
 import { resolveDue } from "./dates";
 
-// Pre-extracted action items for the 3 demo notes in data/sample-notes/.
+// Pre-extracted action items for the demo notes in data/sample-notes/ (first entry = first in "Load sample").
 // /api/extract returns these (with { fallback: true }) whenever the LLM is unavailable.
 
 type FallbackItem = { task: string; owner: string; due: string; context: string };
 type Sample = { slug: string; title: string; items: FallbackItem[] };
 
 export const SAMPLES: Sample[] = [
+  {
+    // Stage demo: 3 callable owners (Rahul, Priya, Arjun) + Meera, who is deliberately NOT in the team directory.
+    // Dates pinned to the meeting (Sat 19 Dec 2026) so they don't drift with the demo day.
+    slug: "demo-launch-sync",
+    title: "Launch sync – FitTrack app v2",
+    items: [
+      { task: "Finalise payment gateway vendor shortlist with pricing comparison (Razorpay vs Cashfree)", owner: "Rahul", due: "2026-12-22", context: "Payment gateway choice is still open for the FitTrack v2 launch." },
+      { task: "Get legal sign-off on T&Cs and privacy policy", owner: "Priya", due: "2026-12-23", context: "Needed before go-live; Wed EOD is the latest or the launch slips." },
+      { task: "Deliver landing page copy and hero creatives", owner: "Arjun", due: "2026-12-25", context: "Designer bandwidth is tight this week." },
+      { task: "Update the investor update deck with the launch timeline", owner: "Meera", due: "Next week", context: "Investors need the FitTrack v2 launch timeline." },
+    ],
+  },
   {
     slug: "q1-ops-review",
     title: "Q1 ops review",

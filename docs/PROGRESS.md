@@ -90,3 +90,9 @@
 - Fix: `MOCK_CALLS=false` locally; verified one real call through `/api/call` → Bolna executed it and rang the number (it was declined, status busy).
 - Bolna account concurrency is 2, so Chase all of 3 would have had the 3rd call rejected. `lib/useRows.ts#chaseAll` now waits until fewer than 2 rows are queued/ringing/in progress before placing the next call (tested in mock: Arjun starts once Rahul hangs up).
 - Open: real teammate numbers must go in TEAM_JSON / data/team.json or the Team drawer; on Vercel set MOCK_CALLS=false (Vercel connector still lacks team access, so the deployed env is unverified).
+
+## UI step 5 — Rebrand to FollowThru (2026-12-19)
+- New `components/Logo.tsx` (LogoMark: indigo rounded square, white check + call waves; Wordmark: "Follow" + accent "Thru"); `app/icon.svg` uses the same paths. Header, recap card avatar use it; recap header now "FollowThru recap · <meeting>". Email/Slack footer "Sent from FollowThru"; OpenRouter `X-Title: FollowThru`.
+- Metadata: title "FollowThru — Meetings end. Follow-ups don't.", new description, OpenGraph + Twitter card. README gets a FollowThru heading (rest is still create-next-app boilerplate). No `docs/DEMO.md` exists, so nothing to rename there. `package.json` name and Vercel project slug unchanged (not user-visible).
+- `bolna/agent-prompt.md` + `system_prompt.md`: agent introduces itself as "FollowThru, calling on behalf of {organizer_name}" (system prompt, "who are you", welcome message). Must be re-pasted into the Bolna dashboard — the live agent still greets as "Ananya … on behalf of Harish".
+- Checked in mock mode: step 1, extract, confirm modal, live calls, results, recap, presenter mode, 375px header (tagline smaller on mobile). Build + eslint clean. No API contract or lib/bolna.ts changes.

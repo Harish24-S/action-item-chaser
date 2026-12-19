@@ -51,7 +51,7 @@ async function complete(messages: Message[], jsonMode: boolean): Promise<string>
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
         "HTTP-Referer": referer,
-        "X-Title": "Action-Item Chaser",
+        "X-Title": "FollowThru",
       },
       body: JSON.stringify(body),
       signal: ctrl.signal,

@@ -1,15 +1,16 @@
-# CLAUDE.md — Action-Item Chaser (Bolna hackathon)
+# CLAUDE.md — FollowThru (Bolna hackathon)
 
 Read this file at the start of every session. Keep it short. Detailed progress goes in `docs/PROGRESS.md`, not here.
 
 ## What we are building
+Brand: FollowThru — "Meetings end. Follow-ups don't."
 A web app where a user pastes meeting notes → an LLM extracts action items (task, owner, deadline, context) → owners are matched to phone numbers from a team directory → user clicks "Chase all" → Bolna voice agent calls each owner and asks if they are on track → call results (status, blocker, new ETA, summary) appear on a live dashboard as green / amber / red rows → "Send recap" produces a text summary.
 
 Hackathon: 2–3 hours total. Optimise for a reliable live demo, not completeness.
 
 ## Stack (do not change without asking)
 - Next.js (App Router) + TypeScript + Tailwind, deployed on Vercel
-- LLM for extraction + recap: OpenRouter (OpenAI-compatible). Plain `fetch` to `POST https://openrouter.ai/api/v1/chat/completions`, header `Authorization: Bearer <OPENROUTER_API_KEY>`, optional headers `HTTP-Referer` (app URL) and `X-Title: Action-Item Chaser`. Model from `OPENROUTER_MODEL` (never hardcode). No SDK. All LLM calls go through `lib/llm.ts`.
+- LLM for extraction + recap: OpenRouter (OpenAI-compatible). Plain `fetch` to `POST https://openrouter.ai/api/v1/chat/completions`, header `Authorization: Bearer <OPENROUTER_API_KEY>`, optional headers `HTTP-Referer` (app URL) and `X-Title: FollowThru`. Model from `OPENROUTER_MODEL` (never hardcode). No SDK. All LLM calls go through `lib/llm.ts`.
 - Voice: Bolna API (`https://api.bolna.ai`), key in `BOLNA_API_KEY`, agent in `BOLNA_AGENT_ID`
 - No database. Rows live in React state + `localStorage`. Call status comes from polling Bolna's execution API through our own route.
 
@@ -56,4 +57,4 @@ type Row = ActionItem & { executionId?: string; callStatus: CallStatus; result?:
 - After finishing each step: run `npm run build`, fix errors, then append a 3–5 line entry to `docs/PROGRESS.md` (what was done, what's next, open issues). Do NOT expand this CLAUDE.md except for the "Current state" line below.
 
 ## Current state
-Calling fixed (mock was on; Chase all now respects Bolna concurrency 2). Next: real numbers in TEAM_JSON, MOCK_CALLS=false on Vercel, deploy, rehearse. (Update this single line after each step.)
+UI step 5 done: rebranded to FollowThru (logo, favicon, metadata, recap, agent prompt). Next: re-paste agent prompt in Bolna, add real numbers to TEAM_JSON, rehearse. (Update this single line after each step.)

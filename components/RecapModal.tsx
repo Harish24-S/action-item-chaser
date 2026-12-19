@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Check, Copy, LoaderCircle, Mail, PhoneCall, X } from "lucide-react";
+import { Check, Copy, LoaderCircle, Mail, X } from "lucide-react";
+import { LogoMark } from "@/components/Logo";
 import { parseRecap, recapEmail } from "@/lib/recapFormat";
 import type { UIRow } from "@/lib/useRows";
 import { Modal } from "@/components/Modal";
@@ -65,6 +66,7 @@ export function RecapModal({ rows, onClose }: { rows: UIRow[]; onClose: () => vo
     setTimeout(() => setCopied(null), ok ? 2500 : 4000);
   };
 
+  const meeting = rows.find((r) => r.meeting?.trim())?.meeting.trim() ?? "";
   const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
   return (
@@ -87,12 +89,12 @@ export function RecapModal({ rows, onClose }: { rows: UIRow[]; onClose: () => vo
         <>
           {/* Slack-style message card */}
           <article aria-label="Recap preview, as it will look in Slack" className="flex gap-3 overflow-y-auto rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:p-5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-800 text-white" aria-hidden>
-              <PhoneCall className="h-5 w-5" />
-            </div>
+            <LogoMark className="h-10 w-10" decorative />
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-baseline gap-2">
-                <span className="font-bold text-slate-900">Action-Item Chaser</span>
+                <span className="font-bold text-slate-900">
+                  FollowThru recap{meeting ? ` · ${meeting}` : ""}
+                </span>
                 <span className="rounded bg-slate-200 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-600">App</span>
                 <span className="text-sm text-slate-500">{time}</span>
               </p>

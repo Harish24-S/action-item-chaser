@@ -1,3 +1,7 @@
+# FollowThru
+
+**Meetings end. Follow-ups don't.** FollowThru turns meeting notes into action items and calls each owner with an AI voice agent (Bolna) to check progress, blockers and new ETAs.
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

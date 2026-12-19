@@ -12,9 +12,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const TITLE = "FollowThru — Meetings end. Follow-ups don't.";
+const DESCRIPTION =
+  "FollowThru turns meeting notes into action items and calls each owner with an AI voice agent to check progress, blockers and new ETAs.";
+
 export const metadata: Metadata = {
-  title: "Action-Item Chaser · Meetings end. Follow-ups don't.",
-  description: "Paste meeting notes, call every owner, see who is on track.",
+  title: TITLE,
+  description: DESCRIPTION,
+  applicationName: "FollowThru",
+  openGraph: { title: TITLE, description: DESCRIPTION, siteName: "FollowThru", type: "website" },
+  twitter: { card: "summary", title: TITLE, description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

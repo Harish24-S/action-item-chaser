@@ -1,4 +1,5 @@
-import { Presentation, PhoneCall, Users } from "lucide-react";
+import { Presentation, Users } from "lucide-react";
+import { LogoMark, Wordmark } from "@/components/Logo";
 
 export function Header({ mock, teamCount, onTeam, presenter, onPresenter }: {
   mock: boolean; teamCount: number; onTeam: () => void; presenter: boolean; onPresenter: () => void;
@@ -6,12 +7,12 @@ export function Header({ mock, teamCount, onTeam, presenter, onPresenter }: {
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-[1440px] items-center gap-4 px-4 py-4 sm:px-8 sm:py-6 [@media(max-height:820px)]:sm:py-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-800 text-white shadow-sm">
-          <PhoneCall className="h-6 w-6" aria-hidden />
-        </div>
+        <LogoMark className="h-10 w-10 drop-shadow-sm sm:h-12 sm:w-12" decorative />
         <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight sm:text-3xl">Action-Item Chaser</h1>
-          <p className="text-base text-slate-600 sm:text-lg">Meetings end. Follow-ups don&apos;t.</p>
+          <h1 className="text-xl sm:text-3xl">
+            <Wordmark />
+          </h1>
+          <p className="text-sm leading-snug text-slate-600 sm:text-lg">Meetings end. Follow-ups don&apos;t.</p>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
         {mock && (

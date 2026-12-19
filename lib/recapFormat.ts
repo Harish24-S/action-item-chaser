@@ -32,11 +32,11 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export function recapEmail(recap: string): { subject: string; text: string; html: string } {
   const lines = parseRecap(recap);
   const subject = plain(lines.find((l) => l.kind !== "blank") ?? { kind: "text", parts: [] }).replace(/[:.]\s*$/, "") || "Action-item check-in";
-  const text = ["Hi all,", "", ...lines.map((l) => (l.kind === "bullet" ? `  - ${plain(l)}` : plain(l))), "", "Sent from Action-Item Chaser"].join("\n");
+  const text = ["Hi all,", "", ...lines.map((l) => (l.kind === "bullet" ? `  - ${plain(l)}` : plain(l))), "", "Sent from FollowThru"].join("\n");
   const html = [
     "<p>Hi all,</p>",
     ...groupHtml(lines),
-    "<p style=\"color:#64748b\">Sent from Action-Item Chaser</p>",
+    "<p style=\"color:#64748b\">Sent from FollowThru</p>",
   ].join("\n");
   return { subject, text: `Subject: ${subject}\n\n${text}`, html };
 }

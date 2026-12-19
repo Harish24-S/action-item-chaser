@@ -26,6 +26,11 @@ export const isActive = (s: CallStatus) => ACTIVE.includes(s);
 export const isCallable = (r: UIRow) => isValidPhone(r.phone) && ["idle", "no_answer", "failed"].includes(r.callStatus);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Bolna account concurrency is 2 (GET /user/me → concurrency.max). A 3rd simultaneous call is rejected,
+// so Chase all waits for a free line. Rows in 'processing' have hung up and no longer hold a line.
+const MAX_LIVE_CALLS = 2;
+const ON_LINE: CallStatus[] = ["queued", "ringing", "in_progress"];
+const LINE_WAIT_MS = 5 * 60_000;
 
 async function json<T>(res: Response): Promise<T & { error?: string }> {
   try {
@@ -120,6 +125,9 @@ export function useRows({ onSettled }: { onSettled?: (row: UIRow) => void } = {}
     const targets = rowsRef.current.filter(isCallable).map((r) => r.id);
     for (let i = 0; i < targets.length; i++) {
       if (i > 0) await sleep(1000);
+      const waitUntil = Date.now() + LINE_WAIT_MS;
+      while (rowsRef.current.filter((r) => ON_LINE.includes(r.callStatus)).length >= MAX_LIVE_CALLS && Date.now() < waitUntil)
+        await sleep(1000);
       await call(targets[i]);
     }
     chasingRef.current = false;

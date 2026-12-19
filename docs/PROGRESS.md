@@ -84,3 +84,9 @@
 - `lib/team.ts#loadTeam` now reads `TEAM_JSON` env first (Vercel has no data/team.json since it's gitignored); no new dependency.
 - Verified: build passes, live LLM extraction returns the 4 rows, fallback matcher picks the demo sample, UI shows "Chase all (3)".
 - Next: set TEAM_JSON on Vercel with real numbers, deploy with MOCK_CALLS=false, rehearse the 3 scripted calls.
+
+### Calling fix (19 Dec)
+- Symptom: no call reached the user's phone. Cause: the app never reached Bolna — `.env.local` had `MOCK_CALLS=true` (Bolna's execution list for agent Ananya showed no app calls), and local `data/team.json` still had placeholder numbers (+9198000000xx). Checked with the Bolna API key only (GET /user/me, /v2/agent/{id}, /v2/agent/{id}/executions): key, agent, telephony (vobiz) and wallet are fine.
+- Fix: `MOCK_CALLS=false` locally; verified one real call through `/api/call` → Bolna executed it and rang the number (it was declined, status busy).
+- Bolna account concurrency is 2, so Chase all of 3 would have had the 3rd call rejected. `lib/useRows.ts#chaseAll` now waits until fewer than 2 rows are queued/ringing/in progress before placing the next call (tested in mock: Arjun starts once Rahul hangs up).
+- Open: real teammate numbers must go in TEAM_JSON / data/team.json or the Team drawer; on Vercel set MOCK_CALLS=false (Vercel connector still lacks team access, so the deployed env is unverified).

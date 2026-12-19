@@ -1,0 +1,44 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "dev-no-llm",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "dev",
+        "-p",
+        "3100"
+      ],
+      "port": 3100,
+      "env": {
+        "OPENROUTER_API_KEY": "sk-or-invalid-for-fallback-test"
+      }
+    },
+    {
+      "name": "dev-bad-bolna",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "dev",
+        "-p",
+        "3200"
+      ],
+      "port": 3200,
+      "env": {
+        "MOCK_CALLS": "false",
+        "BOLNA_API_KEY": "invalid-key-for-error-test",
+        "BOLNA_AGENT_ID": "123e4567-e89b-12d3-a456-426655440000"
+      }
+    }
+  ]
+}
